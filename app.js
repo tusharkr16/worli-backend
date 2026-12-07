@@ -116,7 +116,10 @@ export function createApp(db, { clock = () => Date.now(), razorpay = {} } = {}) 
 
   // ---------- Consumer ----------
   const C = auth('consumer');
-  app.get('/api/products', auth('consumer', 'rider', 'admin'), h(() => products().filter((p) => p.active)));
+  // Public: the home page shows the catalogue and live offers before anyone signs in.
+  app.get('/api/products', h(() => products().filter((p) => p.active)));
+  app.get('/api/offers', h(() => activeOffers(db).filter((o) => (!o.starts || o.starts <= today()) && (!o.ends || o.ends >= today()))
+    .map(({ id, name, type, value, min_amount, description }) => ({ id, name, type, value, min_amount, description }))));
 
   app.get('/api/me', C, h((req) => {
     const u = req.user;
