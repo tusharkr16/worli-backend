@@ -8,7 +8,7 @@ import { addDays, istDate, istMs } from './time.js';
 
 const PRODUCTS = [
   ['milk-500', 'Desi A2 Cow Milk', '500 ml', 6000, 'milk', '/img/milk.webp', 1],
-  ['milk-1l', 'Desi A2 Cow Milk', '1 L', 11000, 'milk', '/img/silvercap.webp', 1],
+  ['milk-1l', 'Desi A2 Cow Milk', '1 L', 11000, 'milk', '/img/milk-1l.webp', 1],
   ['pasture-500', 'Pasture-fed A2 Milk', '500 ml', 7500, 'milk', '/img/pasture.webp', 1],
   ['paneer', 'A2 Buffalo Paneer', '200 g', 15000, 'dairy', '/img/paneer.webp', 0],
   ['butter', 'A2 Bilona White Butter', '100 g', 15000, 'dairy', '/img/butter.webp', 0],
