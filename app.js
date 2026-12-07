@@ -147,7 +147,7 @@ export function createApp(db, { clock = () => Date.now(), razorpay = {} } = {}) 
     if (!name?.trim() || !address?.trim()) fail(400, 'Name and address are needed for delivery');
     db.prepare('UPDATE users SET name=?, address=?, area=?, instructions=? WHERE id=?')
       .run(name.trim().slice(0, 60), address.trim().slice(0, 200), (area || '').slice(0, 40), (instructions || '').slice(0, 200), req.user.id);
-    return { ok: true };
+    return { ok: true, message: 'Saved' };
   }));
 
   app.post('/api/subscriptions', C, h((req) => {
@@ -355,11 +355,11 @@ export function createApp(db, { clock = () => Date.now(), razorpay = {} } = {}) 
   };
   app.post('/api/admin/products', A, h((req) => {
     db.prepare('INSERT INTO products (name, unit, price, category, image, returnable, active) VALUES (?,?,?,?,?,?,?)').run(...productBody(req.body));
-    return { ok: true };
+    return { ok: true, message: 'Product added' };
   }));
   app.put('/api/admin/products/:id', A, h((req) => {
     db.prepare('UPDATE products SET name=?, unit=?, price=?, category=?, image=?, returnable=?, active=? WHERE id=?').run(...productBody(req.body), req.params.id);
-    return { ok: true };
+    return { ok: true, message: 'Product saved' };
   }));
 
   app.get('/api/admin/customers', A, h(() => {
@@ -379,7 +379,7 @@ export function createApp(db, { clock = () => Date.now(), razorpay = {} } = {}) 
     const c = db.prepare(`SELECT id FROM users WHERE id = ? AND role = 'consumer'`).get(req.params.id) || fail(404, 'Customer not found');
     post(db, { userId: c.id, amount, type: 'admin', note: amount > 0 ? 'Credit from Worli Dairy' : 'Adjustment by Worli Dairy', reason, ref: `admin:${crypto.randomUUID()}`, now: now() });
     notify(db, c.id, `${amount > 0 ? rupees(amount) + ' credited to' : rupees(-amount) + ' debited from'} your wallet: ${reason}`, now());
-    return { ok: true, balance: balance(db, c.id) };
+    return { ok: true, balance: balance(db, c.id), message: 'Wallet updated' };
   }));
   app.put('/api/admin/customers/:id/route', A, h((req) => {
     const riderId = req.body.rider_id ? Number(req.body.rider_id) : null;
@@ -396,7 +396,7 @@ export function createApp(db, { clock = () => Date.now(), razorpay = {} } = {}) 
     const existing = db.prepare('SELECT role FROM users WHERE phone = ?').get(phone);
     if (existing && existing.role !== 'rider') fail(409, 'That number belongs to a customer or admin');
     db.prepare(`INSERT INTO users (phone, role, name) VALUES (?, 'rider', ?) ON CONFLICT(phone) DO UPDATE SET name = excluded.name`).run(phone, name.trim());
-    return { ok: true };
+    return { ok: true, message: `${name.trim()} can sign in with ${phone}` };
   }));
 
   app.get('/api/admin/demand', A, (req, res, next) => {
@@ -432,7 +432,7 @@ export function createApp(db, { clock = () => Date.now(), razorpay = {} } = {}) 
       // Moving the lockout later reopens today's stops that were auto-closed only because of the old lockout.
       if (now() < istMs(today(), l)) db.prepare(`UPDATE deliveries SET status = 'pending', reason = NULL, marked_at = NULL WHERE date = ? AND status = 'not_delivered' AND reason = ?`).run(today(), MISSED);
     });
-    return { ok: true };
+    return { ok: true, message: `Cutoff ${c}, lockout ${l} (IST)` };
   }));
 
   const offerBody = (b) => {
@@ -448,11 +448,11 @@ export function createApp(db, { clock = () => Date.now(), razorpay = {} } = {}) 
     FROM offers o LEFT JOIN redemptions r ON r.offer_id = o.id GROUP BY o.id ORDER BY o.active DESC, o.id DESC`).all()));
   app.post('/api/admin/offers', A, h((req) => {
     db.prepare('INSERT INTO offers (name, type, value, min_amount, eligibility, starts, ends, usage_limit, active, description) VALUES (?,?,?,?,?,?,?,?,?,?)').run(...offerBody(req.body));
-    return { ok: true };
+    return { ok: true, message: 'Offer created' };
   }));
   app.put('/api/admin/offers/:id', A, h((req) => {
     db.prepare('UPDATE offers SET name=?, type=?, value=?, min_amount=?, eligibility=?, starts=?, ends=?, usage_limit=?, active=?, description=? WHERE id=?').run(...offerBody(req.body), req.params.id);
-    return { ok: true };
+    return { ok: true, message: 'Offer saved' };
   }));
 
   app.get('/api/admin/complaints', A, h(() => db.prepare(`SELECT c.*, u.name, u.phone FROM complaints c JOIN users u ON u.id = c.user_id ORDER BY c.status = 'resolved', c.id DESC`).all()));
@@ -465,7 +465,7 @@ export function createApp(db, { clock = () => Date.now(), razorpay = {} } = {}) 
       if (refund) post(db, { userId: c.user_id, amount: refund, type: 'refund', note: `Refund for ${c.kind} on ${c.date}`, ref: `complaint:${c.id}`, now: now() });
       notify(db, c.user_id, refund ? `Your complaint is resolved. ${rupees(refund)} refunded to your wallet.` : 'Your complaint is resolved.', now());
     });
-    return { ok: true };
+    return { ok: true, message: 'Complaint resolved' };
   }));
 
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));

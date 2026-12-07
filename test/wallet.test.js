@@ -106,8 +106,9 @@ test('razorpay: signature is checked and a repeated callback or webhook credits 
   const sig = crypto.createHmac('sha256', secret).update('order_1|pay_1').digest('hex');
   assert.equal(verifyPaymentSignature('order_1', 'pay_1', sig, secret), true);
   assert.equal(verifyPaymentSignature('order_1', 'pay_2', sig, secret), false);
-  db.prepare(`INSERT INTO payments (order_id, user_id, amount, offer_id, bonus, created_at) VALUES ('order_1', ?, 200000, 2, 10000, 0)`).run(stop.user_id);
-  db.prepare(`INSERT INTO payments (order_id, user_id, amount, offer_id, bonus, created_at) VALUES ('order_2', ?, 200000, 2, 10000, 0)`).run(stop.user_id);
+  const once = db.prepare(`SELECT id FROM offers WHERE type = 'recharge_bonus' AND usage_limit = 1`).get().id;
+  db.prepare(`INSERT INTO payments (order_id, user_id, amount, offer_id, bonus, created_at) VALUES ('order_1', ?, 200000, ?, 10000, 0)`).run(stop.user_id, once);
+  db.prepare(`INSERT INTO payments (order_id, user_id, amount, offer_id, bonus, created_at) VALUES ('order_2', ?, 200000, ?, 10000, 0)`).run(stop.user_id, once);
   creditPayment(db, 'order_1', 'pay_1');
   creditPayment(db, 'order_1', 'pay_1'); // webhook after callback
   creditPayment(db, 'order_2', 'pay_2'); // second order quoted the same once-only bonus

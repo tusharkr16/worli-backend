@@ -37,8 +37,6 @@ export function seed(db, now = Date.now()) {
   const riders = [ins(`INSERT INTO users (phone, role, name) VALUES ('9000000101','rider','Ravi Kumar')`), ins(`INSERT INTO users (phone, role, name) VALUES ('9000000102','rider','Suresh Naik')`)];
 
   ins(`INSERT INTO offers (name, type, value, min_amount, eligibility, starts, ends, usage_limit, description) VALUES (?,?,?,?,?,?,?,?,?)`,
-    'First week at ₹1', 'intro_price', 100, 0, 'new', addDays(today, -30), addDays(today, 60), 7, 'Your first 7 deliveries of milk cost ₹1 a bottle');
-  ins(`INSERT INTO offers (name, type, value, min_amount, eligibility, starts, ends, usage_limit, description) VALUES (?,?,?,?,?,?,?,?,?)`,
     '₹100 bonus on ₹2,000', 'recharge_bonus', 10000, 200000, 'all', addDays(today, -30), addDays(today, 60), 1, 'Recharge ₹2,000 or more and get ₹100 extra, once');
   ins(`INSERT INTO offers (name, type, value, min_amount, eligibility, starts, ends, usage_limit, description) VALUES (?,?,?,?,?,?,?,?,?)`,
     '₹350 bonus on ₹5,000', 'recharge_bonus', 35000, 500000, 'all', addDays(today, -30), addDays(today, 60), 2, 'Recharge ₹5,000 or more and get ₹350 extra, twice');
@@ -84,6 +82,9 @@ export function seed(db, now = Date.now()) {
     });
     if (back === 3) db.prepare(`INSERT INTO complaints (user_id, date, kind, note, created_at) VALUES (?,?,?,?,?)`).run(users[6], date, 'leaked', 'Bottle cap was loose, half the milk leaked into the bag', istMs(date, '07:40'));
   }
+  // The intro offer launches today, after the seeded customers' history (they joined a month ago at full price).
+  ins(`INSERT INTO offers (name, type, value, min_amount, eligibility, starts, ends, usage_limit, description) VALUES (?,?,?,?,?,?,?,?,?)`,
+    'First week at ₹1', 'intro_price', 100, 0, 'new', today, addDays(today, 60), 7, 'Your first 7 deliveries of milk cost ₹1 a bottle');
   db.prepare('UPDATE notifications SET read = 1').run();
   ensureDeliveries(db, today, now);
 }
