@@ -2,11 +2,11 @@
   "name": "worli-dairy-server",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13" },
+  "engines": { "node": ">=22.16" },
   "scripts": {
-    "start": "node index.js",
-    "dev": "node --watch index.js",
-    "seed": "node seed.js",
+    "start": "node --no-warnings --env-file-if-exists=.env index.js",
+    "dev": "node --no-warnings --env-file-if-exists=.env --watch index.js",
+    "seed": "node --no-warnings seed.js",
     "test": "node --no-warnings --test test/*.test.js"
   },
   "dependencies": { "express": "^4.21.2" }

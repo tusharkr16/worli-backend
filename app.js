@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import express from 'express';
 import { setting, tx } from './db.js';
 import { addDays, editableFrom, istDate, istHM, istMs, isLocked, lockMsFor } from './time.js';
-import { MILESTONES, MISSED, NOT_DELIVERED_REASONS } from './rules.js';
+import { introDiscount, MILESTONES, MISSED, NOT_DELIVERED_REASONS } from './rules.js';
 import {
   activeOffers, applyRiderAction, balance, computeOrders, creditPayment, ensureDeliveries, introOfferFor, notify,
   post, rechargeQuote, sweepMissed, userStreak,
@@ -92,6 +92,11 @@ export function createApp(db, { clock = () => Date.now(), razorpay = {} } = {}) 
     const o = computeOrders(db, date, userId).get(userId);
     return { items: o?.items || [], amount: o?.amount || 0, locked: false };
   };
+  // Estimated offer saving for an order, so the customer sees the price they will actually pay.
+  const withSaving = (userId, o, date) => {
+    const offer = o.items.length ? introOfferFor(db, userId, date) : null;
+    return { ...o, saving: offer ? Math.min(o.amount, introDiscount(offer, o.items)) : 0, offer: offer?.name || null };
+  };
   const changeWindow = () => {
     const from = editableFrom(cutoff(), now());
     const tomorrow = addDays(today(), 1);
@@ -129,7 +134,7 @@ export function createApp(db, { clock = () => Date.now(), razorpay = {} } = {}) 
       balance: bal, dailyCost: perDay, daysLeft: perDay ? Math.floor(bal / perDay) : null,
       lowBalance: perDay > 0 && bal < perDay * 2,
       ...w,
-      tomorrowOrder: orderFor(u.id, w.tomorrow),
+      tomorrowOrder: withSaving(u.id, orderFor(u.id, w.tomorrow), w.tomorrow),
       nextEditableOrder: w.cutoffPassed ? orderFor(u.id, w.editableFrom) : null,
       subscriptions: subsOf(u.id),
       pauses: db.prepare('SELECT * FROM pauses WHERE user_id = ? AND to_date >= ? ORDER BY from_date').all(u.id, today()),
