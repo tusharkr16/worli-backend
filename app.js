@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import express from 'express';
 import { setting, tx } from './db.js';
 import { addDays, editableFrom, istDate, istHM, istMs, isLocked, lockMsFor } from './time.js';
-import { introDiscount, MILESTONES, MISSED, NOT_DELIVERED_REASONS } from './rules.js';
+import { introDiscount, MILESTONES, MISSED, NOT_DELIVERED_REASONS, SKIP_REASONS } from './rules.js';
 import {
   activeOffers, applyRiderAction, balance, computeOrders, creditPayment, ensureDeliveries, introOfferFor, notify,
   post, rechargeQuote, sweepMissed, userStreak,
@@ -141,6 +141,7 @@ export function createApp(db, { clock = () => Date.now(), razorpay = {} } = {}) 
       nextEditableOrder: w.cutoffPassed ? orderFor(u.id, w.editableFrom) : null,
       subscriptions: subsOf(u.id),
       pauses: db.prepare('SELECT * FROM pauses WHERE user_id = ? AND to_date >= ? ORDER BY from_date').all(u.id, today()),
+      skipReasons: SKIP_REASONS,
       streak: s,
       milestones: MILESTONES.map((m) => ({ days: m.days, label: m.label, won: won.has(m.days), reward: m.reward.type === 'credit' ? `${rupees(m.reward.amount)} credit` : 'Free mango smoothie' })),
       bottlesDue: Math.max(0, bottles),
@@ -196,11 +197,12 @@ export function createApp(db, { clock = () => Date.now(), razorpay = {} } = {}) 
 
   // Skip a day = a pause of one day. Vacation = a range.
   app.post('/api/pauses', C, h((req) => {
-    const { from, to = from } = req.body;
+    const { from, to = from, reason } = req.body;
     mustBeEditable(from);
+    if (!SKIP_REASONS.includes(reason)) fail(400, 'Pick a reason');
     if (!DATE.test(to) || to < from) fail(400, 'End date must be after start date');
     if (to > addDays(from, 90)) fail(400, 'Pauses can be up to 90 days');
-    db.prepare('INSERT INTO pauses (user_id, from_date, to_date) VALUES (?,?,?)').run(req.user.id, from, to);
+    db.prepare('INSERT INTO pauses (user_id, from_date, to_date, reason) VALUES (?,?,?,?)').run(req.user.id, from, to, reason);
     return { ok: true, message: from === to ? `Skipped ${prettyDate(from)}` : `Paused ${prettyDate(from)} to ${prettyDate(to)}` };
   }));
   app.delete('/api/pauses/:id', C, h((req) => {
@@ -239,10 +241,11 @@ export function createApp(db, { clock = () => Date.now(), razorpay = {} } = {}) 
     for (let d = month + '-01'; d.startsWith(month); d = addDays(d, 1)) {
       const r = rows[d];
       let status = r?.status === 'payment_failed' ? 'not_delivered' : r?.status;
-      if (!status && pauses.some((p) => d >= p.from_date && d <= p.to_date)) status = 'skipped';
+      const pause = pauses.find((p) => d >= p.from_date && d <= p.to_date);
+      if (!status && pause) status = 'skipped';
       if (!status && d > t && computeOrders(db, d, req.user.id).has(req.user.id)) status = 'scheduled';
       if (status === 'pending') status = 'scheduled';
-      days.push({ date: d, status: status || null, reason: r?.reason || null });
+      days.push({ date: d, status: status || null, reason: r?.reason || (status === 'skipped' && pause?.reason) || null });
     }
     return { month, today: t, days };
   }));
@@ -375,7 +378,7 @@ export function createApp(db, { clock = () => Date.now(), razorpay = {} } = {}) 
     const subs = db.prepare(`SELECT s.user_id, s.qty, s.frequency, s.weekdays, p.name, p.unit FROM subscriptions s JOIN products p ON p.id = s.product_id WHERE s.end_date IS NULL OR s.end_date >= ?`).all(t);
     return db.prepare(`SELECT u.id, u.name, u.phone, u.address, u.area, u.rider_id, u.stop_order, r.name rider_name,
         (SELECT COALESCE(SUM(amount),0) FROM wallet_txns w WHERE w.user_id = u.id) balance,
-        (SELECT 1 FROM pauses p WHERE p.user_id = u.id AND ? BETWEEN p.from_date AND p.to_date) paused
+        (SELECT COALESCE(p.reason, 'no reason') FROM pauses p WHERE p.user_id = u.id AND ? BETWEEN p.from_date AND p.to_date) paused
       FROM users u LEFT JOIN users r ON r.id = u.rider_id WHERE u.role = 'consumer' ORDER BY u.name IS NULL, u.name`).all(addDays(t, 1))
       .map((c) => ({ ...c, subscriptions: subs.filter((s) => s.user_id === c.id) }));
   }));

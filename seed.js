@@ -59,9 +59,9 @@ export function seed(db, now = Date.now()) {
     return id;
   });
   // Ananya (the demo account) also has an alternate-day smoothie and a vacation coming up.
-  ins('INSERT INTO pauses (user_id, from_date, to_date) VALUES (?,?,?)', users[0], addDays(today, 6), addDays(today, 8));
+  ins('INSERT INTO pauses (user_id, from_date, to_date, reason) VALUES (?,?,?,?)', users[0], addDays(today, 6), addDays(today, 8), 'Travelling');
   // Meera was on holiday mid-week.
-  ins('INSERT INTO pauses (user_id, from_date, to_date) VALUES (?,?,?)', users[4], addDays(today, -4), addDays(today, -2));
+  ins('INSERT INTO pauses (user_id, from_date, to_date, reason) VALUES (?,?,?,?)', users[4], addDays(today, -4), addDays(today, -2), 'Guests or family away');
 
   // A brand-new customer with an address and no subscription yet.
   ins(`INSERT INTO users (phone, role, name, address, area, lat, lng, instructions) VALUES ('9000000040','consumer','Rohan Mehta','7, 1st Main, HSR Layout','HSR Layout',12.9121,77.6446,'Ring the bell')`);

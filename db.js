@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS subscriptions (
   id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), product_id INTEGER NOT NULL REFERENCES products(id),
   qty INTEGER NOT NULL CHECK (qty > 0), frequency TEXT NOT NULL CHECK (frequency IN ('daily','alternate','weekdays')),
   weekdays TEXT, start_date TEXT NOT NULL, end_date TEXT, anchor_date TEXT);
-CREATE TABLE IF NOT EXISTS pauses (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), from_date TEXT NOT NULL, to_date TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS pauses (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), from_date TEXT NOT NULL, to_date TEXT NOT NULL, reason TEXT);
 CREATE TABLE IF NOT EXISTS addons (
   id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), product_id INTEGER NOT NULL REFERENCES products(id),
   qty INTEGER NOT NULL CHECK (qty > 0), date TEXT NOT NULL, free INTEGER NOT NULL DEFAULT 0);
@@ -54,6 +54,8 @@ CREATE TABLE IF NOT EXISTS complaints (
 export function openDb(path = process.env.DB_PATH || 'worli.db') {
   const db = new DatabaseSync(path);
   db.exec(SCHEMA);
+  // Databases made before skip reasons existed.
+  if (!db.prepare('SELECT 1 FROM pragma_table_info(\'pauses\') WHERE name = \'reason\'').get()) db.exec('ALTER TABLE pauses ADD COLUMN reason TEXT');
   db.exec(`INSERT OR IGNORE INTO settings VALUES ('cutoff','20:00'), ('lockout','07:00')`);
   return db;
 }

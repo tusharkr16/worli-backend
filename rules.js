@@ -1,6 +1,7 @@
 // Pure business rules: no database, no clock. Unit tested in test/rules.test.js.
 import { daysBetween, weekday } from './time.js';
 
+export const SKIP_REASONS = ['Travelling', 'Have enough at home', 'Unwell', 'Guests or family away', 'Other'];
 export const NOT_DELIVERED_REASONS = ['customer unavailable', 'gate locked', 'address not found'];
 export const MISSED = 'missed delivery window';
 export const LATE_SYNC_GRACE_MS = 3 * 3600e3;
