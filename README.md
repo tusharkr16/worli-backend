@@ -6,6 +6,15 @@ One hosted app for the three roles of a morning milk business: **Consumer**, **R
 - **Payments:** Razorpay test mode. The server creates the order and verifies the signature (or the webhook) before it credits the wallet.
 - **Time:** every date, the 8:00 PM cutoff and the 7:00 AM lockout are computed in IST on the server.
 
+## Live demo
+
+- **App, for all three roles:** https://worli-client.vercel.app. Sign in with a number from the table below. The admin and rider views open in the same app after sign-in.
+- **API:** https://worli-backend.onrender.com (for example `/api/products`).
+
+This is on Render's free plan, which has two effects:
+- The API sleeps after 15 minutes idle, so the first request after that can take about 50 seconds.
+- The API starts with a fresh seeded database after every restart.
+
 ## Logins
 
 The OTP is a fixed mock: **1234** for every number.
