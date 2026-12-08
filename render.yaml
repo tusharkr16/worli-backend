@@ -1,0 +1,22 @@
+# Render Blueprint for the Worli Dairy API. New > Blueprint, pick this repo.
+services:
+  - type: web
+    name: worli-backend
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/products
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      # ponytail: the free plan has no disk, so SQLite starts fresh (and reseeds) after each restart or deploy.
+      # For data that survives, move to a paid plan and add a disk mounted at /data with DB_PATH=/data/worli.db.
+      - key: DB_PATH
+        value: worli.db
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
